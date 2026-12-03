@@ -4,7 +4,7 @@
 Transformer le dépôt `fvegiard/dr-estimation-ia` (aujourd'hui : README seul) en un pipeline
 fonctionnel et testé : plans PDF → relevé (releve.xlsx) → validation (ecart.md) → projet
 Plan Expert (.qpl) → chemins de câblage. Consolidation des 9 dépôts existants.
-Langue du repo : français. Python ≥ 3.12. Aucune donnée client, aucun secret.
+Langue du repo : français. Python ≥ 3.12. Aucune donnée client.
 
 ## Arborescence cible
 ```
