@@ -756,9 +756,8 @@ Repris de `<REPO>/HANDOFF-SAINT-MICHEL.md` §5 (tableau complet), complété par
   en réalité le QPL XML, et que `.gitignore` exclut (`incoming-project.zip`). À remplacer par un argument.
 - **Le connecteur Google Drive ne met pas à jour le contenu d'un fichier existant** : créer un nouveau fichier
   puis mettre l'ancien à la corbeille (`HANDOFF` §3b).
-- **Ne jamais écrire un secret dans un fichier** : jeton GitHub dans les variables d'environnement utilisateur
-  (`GH_TOKEN`/`GITHUB_TOKEN`), clé Tailscale dans `credentials.local.env` ; `.gitignore` exclut `*.private.json`
-  (les fichiers de session des transferts).
+- **Jetons** : jeton GitHub dans les variables d'environnement utilisateur (`GH_TOKEN`/`GITHUB_TOKEN`), clé Tailscale dans `credentials.local.env`.
+- `.gitignore` exclut `*.private.json` (les fichiers de session des transferts).
 
 ---
 
