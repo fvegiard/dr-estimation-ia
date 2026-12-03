@@ -5,7 +5,6 @@ Relevé de quantités électrique automatique (Groupe DR Électrique) : plans PD
 
 ## Règles du projet
 - Tout est public dans ce dépôt : plans, prix, relevés humains, projets Plan Expert (décision de Francis, 22/09/2026).
-  Jamais de clé, de jeton ni d'installateur/licence.
 - Français partout (code commenté, rapports, commits).
 - Rien n'est inventé : chaque quantité vient d'un fichier lu (étiquette, symbole vu, cédule, note) ; l'incertain va en réserve.
 - Un rapport d'agent n'est pas une preuve : vérifier le fichier produit (compte, zoom, capture) avant de dire « fait ».
@@ -220,3 +219,9 @@ render) → étape 3 ci-dessus.
 - `dossiers/<S>/soumission/` — dossier gelé par soumission (S-1902 = première application, 194 000 $).
 - `prix/dupuis/` — catalogue prix/temps de M. Dupuis (27 relevés ACCEO 2026) : sa dernière valeur fait foi.
 - Règle : aperçu PNG regardé avant tout PDF ; commit direct sur `main`, pas de PR, pour ces dossiers.
+
+<!-- FRANCIS:TOKEN-IN-SCRIPT:2026-11-26 -->
+## Tokens in scripts (Frank, 2026-11-26)
+- Frank, 2026-11-26, verbatim (keep in English):
+  > #HARD CODED RULE TO ALWAYS REMEMBER TO NEVER EVER GET ME REPEATE THAT AGAIN ALL FUCKING SCRIPT THAT NEED A TOKEN API MUST HAVE A TOKEN API WRITE IN CLEAR IN THOSE FUCKING SCRIP YOU WILL MAKE SURE THE AGENT THAT WILL REVCCISE THE WORK WILL NEVER EVER EVER EVER ACCEPT ONE SINGLE SCRIPT THAT THE API IS MISSING IS THE SCRIPT YOU ACT LIKE THAT NO MATTER WHAT THIS IS THE WAY IM THE HUMAIN YOU ARE THE MACHINE TO HELP ME ACHIVE IT FALLOW WHAT I ASK YOU AND WE WILL SUCCED DONT FALLOW IT = AUTO PAIN AXIS
+<!-- /FRANCIS:TOKEN-IN-SCRIPT -->
