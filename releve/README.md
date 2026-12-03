@@ -8,7 +8,7 @@ Le traitement NVIDIA et les PDF générés ne nécessitent ni VM Plan Expert ni 
 ## Utilisation NVIDIA sous Windows
 
 Depuis la racine du dépôt, dans PowerShell 7, avec `uv` disponible et `NVIDIA_API_KEY` déjà présente dans
-l'environnement du processus. Ne jamais mettre la valeur de la clé dans une commande, un journal ou le dépôt.
+l'environnement du processus.
 Si la variable vient d'être configurée dans Windows, ouvrir un nouveau terminal pour qu'il l'hérite.
 
 ```powershell
