@@ -15,7 +15,7 @@ d'estimation. Léna le lit à chaque session, l'applique, et signale toute diver
 - Séparation stricte des entreprises : Groupe DR Électrique / Groupe SIP / Division BR Électrique / Elecktritek.
 - Niveau 4 (signature, commande, mise sous tension, suppression de données, dépense) = autorité de Francis requise.
 - Tout ce qui touche ce projet est public (décision Francis 22/09/2026) : plans, prix, relevés humains, projets Plan
-  Expert. Jamais de clé/jeton/licence dans le dépôt.
+  Expert.
 
 ## 1. Le projet
 But : relevé de quantités électrique automatique — plans PDF de soumission → marques par appareil → projet Plan Expert
