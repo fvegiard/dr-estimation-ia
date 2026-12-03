@@ -6,7 +6,6 @@ Poste estimateur (MCP `expert-estimateur`) : `.claude/rules/estimateur.md`.
 
 ## Règles du projet
 - Tout est public dans ce dépôt : plans, prix, relevés humains, projets Plan Expert (décision de Francis, 22/09/2026).
-  Jamais de clé, de jeton ni d'installateur/licence.
 - Français partout (code commenté, rapports, commits).
 - Rien n'est inventé : chaque quantité vient d'un fichier lu (étiquette, symbole vu, cédule, note) ; l'incertain va en réserve.
 - Un rapport d'agent n'est pas une preuve : vérifier le fichier produit (compte, zoom, capture) avant de dire « fait ».
