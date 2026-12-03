@@ -1,0 +1,30 @@
+{
+  "verdict": "PASS",
+  "acces_vm": false,
+  "cas": [
+    {
+      "limite_s": 25,
+      "cout_lecture_s": 0,
+      "succes": false,
+      "temps_observe_s": 25,
+      "lectures": 2,
+      "erreur": "PDF des plans incomplet ou non stabilisé après 25 s (C:\\Users\\francis\\Documents\\Plan Expert\\Mes plans PDF\\Fichiers exportés\\REVUE; 100 octets)"
+    },
+    {
+      "limite_s": 31,
+      "cout_lecture_s": 0,
+      "succes": true,
+      "temps_observe_s": 30,
+      "lectures": 3,
+      "erreur": null
+    },
+    {
+      "limite_s": 45,
+      "cout_lecture_s": 6,
+      "succes": false,
+      "temps_observe_s": 48,
+      "lectures": 3,
+      "erreur": "PDF des plans incomplet ou non stabilisé après 45 s (C:\\Users\\francis\\Documents\\Plan Expert\\Mes plans PDF\\Fichiers exportés\\REVUE; 100 octets)"
+    }
+  ]
+}

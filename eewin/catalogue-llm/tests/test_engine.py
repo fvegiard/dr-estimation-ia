@@ -1,10 +1,13 @@
+"""Calculs unitaires sur unités synthétiques; aucune extraction EEWin requise."""
+from pathlib import Path
+
 import pytest
 
 from dre_estimation.engine import Assembly, Component, Product, UnitError, count_unit, price_assembly, price_product
 from dre_estimation.raw import load_units
 from dre_estimation.search import terms, where_score
 
-U = load_units()
+U = load_units(Path(__file__).parent / "fixtures")
 
 
 def test_unit_ratios():

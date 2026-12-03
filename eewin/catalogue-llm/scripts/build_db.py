@@ -8,11 +8,12 @@ from __future__ import annotations
 import sqlite3
 import statistics
 import sys
+import tempfile
 from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from dre_estimation.engine import UnitError, norm_unit  # noqa: E402
 from dre_estimation.raw import load_units, net_price, num, rows  # noqa: E402
 from dre_estimation.search import compact, words  # noqa: E402
@@ -36,7 +37,7 @@ CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
 """
 
 
-def main():
+def _construire(con):
     units = load_units()
     cats = {r["CODECAT"]: r["DESC"].strip() for r in rows("categories")}
     quote_date = {r["SOU_ID"]: r["DATEDOC"] for r in rows("quotes")}
@@ -60,8 +61,6 @@ def main():
         if r["CLEMANU"].strip() and num(r["TEMPUNI"]) > 0:
             by_mfr[r["CLEMANU"].strip().upper()].append((num(r["TEMPUNI"]), norm_unit(r["TEMPUM"])))
 
-    DB.unlink(missing_ok=True)
-    con = sqlite3.connect(DB)
     con.executescript(SCHEMA)
     out = []
     for r in prods:
@@ -109,9 +108,24 @@ def main():
     src_count = defaultdict(int)
     for p in out:
         src_count[p[11]] += 1
-    print(f"products {len(out)}  priced {sum(1 for p in out if p[6] > 0)}  labor sources {dict(src_count)}")
-    print(f"assemblies {con.execute('select count(*) from assemblies').fetchone()[0]}  unit ratios {len(ratios)}  -> {DB}")
-    con.close()
+    return (len(out), sum(1 for p in out if p[6] > 0), dict(src_count),
+            con.execute('select count(*) from assemblies').fetchone()[0], len(ratios))
+
+
+def main():
+    """Remplace la base seulement après une reconstruction complète, sur le même volume."""
+    DB.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=".dre-build-", dir=DB.parent) as temporaire:
+        nouvelle = Path(temporaire) / DB.name
+        con = sqlite3.connect(nouvelle)
+        try:
+            produits, prix, sources, assemblages, ratios = _construire(con)
+        finally:
+            # Fermer avant le remplacement est nécessaire notamment sous Windows.
+            con.close()
+        nouvelle.replace(DB)
+    print(f"products {produits}  priced {prix}  labor sources {sources}")
+    print(f"assemblies {assemblages}  unit ratios {ratios}  -> {DB}")
 
 
 def _fallback(samples, units, target_unit, label):

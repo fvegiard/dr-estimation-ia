@@ -37,7 +37,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from mcp.server import MCPServer
-from mcp.server.mcpserver import Image
+from mcp.server.mcpserver import Context, Image
 from mcp.server.mcpserver.exceptions import ToolError
 
 from .instructions import INSTRUCTIONS   # partagé avec demarrage.py (réponse initialize immédiate)
@@ -851,27 +851,42 @@ def _telecharger_source(url: str, dest: Path) -> list[str]:
     return noms
 
 
-def _jeton(chemin: str) -> str:
+def _jeton(chemin: str, cle: bytes | None = None) -> str:
     """Jeton de téléchargement d'un livrable : HMAC de la clé du serveur, la clé elle-même ne sort jamais."""
-    return hmac.new(os.environ.get("ESTIMATEUR_MCP_CLE", "").encode(), chemin.encode(), "sha256").hexdigest()[:32]
+    cle = cle if cle is not None else os.environ.get("ESTIMATEUR_MCP_CLE", "").encode()
+    if not cle:
+        raise ValueError("une clé non vide est nécessaire pour signer un livrable")
+    return hmac.new(cle, chemin.encode(), "sha256").hexdigest()[:32]
 
 
-def _liens(dossier: str, liv: dict) -> dict:
+def _liens(dossier: str, liv: dict, ctx: Context | None = None) -> dict:
     """Liens cliquables (ESTIMATEUR_URL_PUBLIQUE) vers le ZIP et le PDF de relevé, pour un Claude distant."""
     racine = os.environ.get("ESTIMATEUR_URL_PUBLIQUE", "").rstrip("/")
     if not racine:
         return {}
+    cle_signature = os.environ.get("ESTIMATEUR_MCP_CLE", "").encode()
+    if ctx is not None:
+        try:
+            requete = ctx.request_context.request
+        except ValueError:   # appel direct en mémoire, hors transport
+            requete = None
+        if requete is not None:
+            # Le SDK v2 transmet la Request de chaque message au Context injecté.
+            # L'état vient du middleware, jamais des en-têtes fournis par le client.
+            cle_signature = getattr(requete.state, "estimateur_cle_livrables", b"")
+    if not cle_signature:
+        return {}   # le MCP local sans clé reste utilisable, sans lien signé public
     out = {}
     for cle, champ in (("lien_zip", "zip"), ("lien_releve_pdf", "releve_pdf")):
         if liv.get(champ):
             rel = f"{dossier}/{liv[champ].removeprefix('sortie/')}"
-            out[cle] = f"{racine}/livrables/{rel}?jeton={_jeton(rel)}"
+            out[cle] = f"{racine}/livrables/{rel}?jeton={_jeton(rel, cle_signature)}"
     return out
 
 
 @mcp.tool()
 def relever_automatique(dossier: str, url_source: str = "", chemin_source: str = "", feuille_unique: str = "",
-                        verification_vision: bool = False, reprendre: bool = False) -> dict:
+                        verification_vision: bool = False, reprendre: bool = False, ctx: Context | None = None) -> dict:
     """Pipeline automatique de bout en bout (PDF -> PNG -> relevé des symboles + calque coloré + BOM -> ZIP de PNG + BOM).
     Accepte un PDF ou un dossier de PDFs via `chemin_source` (ou déjà déposé dans `entree/`), prépare les PNG,
     extrait et étiquette les symboles page par page (route blocs CAO + texte, avec repli vision Gemini/NVIDIA),
@@ -943,7 +958,7 @@ def relever_automatique(dossier: str, url_source: str = "", chemin_source: str =
             liv.update(_empaqueter_zip_png(travail, sortie, dossier, rapport))
         except Exception as e:
             liv["verification_vision_note"] = str(e)[:300]
-    liv.update(_liens(dossier, liv))
+    liv.update(_liens(dossier, liv, ctx))
     return liv
 
 
@@ -1131,7 +1146,8 @@ class CleBearer:
             qs = parse_qs((scope.get("query_string") or b"").decode())
             if scope["path"].startswith("/livrables/"):
                 rel = unquote(scope["path"][len("/livrables/"):])
-                if not hmac.compare_digest((qs.get("jeton") or [""])[0], _jeton(rel)) or "/" not in rel:
+                if (not self.cle or "/" not in rel
+                        or not hmac.compare_digest((qs.get("jeton") or [""])[0], _jeton(rel, self.cle))):
                     return await self._refus(send, 403, b'{"erreur":"jeton invalide"}')
                 dossier, fichier = rel.split("/", 1)
                 try:
@@ -1150,6 +1166,10 @@ class CleBearer:
             fourni = fourni[7:].strip() if fourni.startswith(b"Bearer ") else (qs.get("cle") or [""])[0].encode()
             if self.cle and not hmac.compare_digest(fourni, self.cle):
                 return await self._refus(send)
+            # Copie propre à la requête : plusieurs applications peuvent avoir des
+            # clés différentes dans le même processus sans modifier l'environnement.
+            scope = dict(scope)
+            scope["state"] = dict(scope.get("state") or {}, estimateur_cle_livrables=self.cle)
         await self.app(scope, receive, send)
 
 
@@ -1164,7 +1184,7 @@ def application_http(hote: str = "127.0.0.1", hotes_permis: list[str] | None = N
     securite = TransportSecuritySettings(enable_dns_rebinding_protection=True, allowed_hosts=permis,
                                          allowed_origins=[f"{s}://{h}" for h in permis for s in ("http", "https")])
     app = mcp.streamable_http_app(host=hote, transport_security=securite)
-    return CleBearer(app, cle)   # sans clé (hôte local) : seulement la route /livrables
+    return CleBearer(app, cle)   # sans clé locale : MCP disponible, liens signés désactivés
 
 
 def main(argv: list[str] | None = None) -> int:

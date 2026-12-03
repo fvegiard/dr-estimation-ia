@@ -1,0 +1,14 @@
+{
+  "avant": {
+    "erreur": "UNIQUE constraint failed: products.code",
+    "base_originale_intacte": false,
+    "sha256_identique": false,
+    "temporaires_restants": 0
+  },
+  "apres": {
+    "erreur": "UNIQUE constraint failed: products.code",
+    "base_originale_intacte": true,
+    "sha256_identique": true,
+    "temporaires_restants": 0
+  }
+}

@@ -13,7 +13,7 @@ from pathlib import Path
 import httpx
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from dre_estimation.search import SYNONYMS  # noqa: E402
 
 URL = "https://wirmffxgipmsbuuxufwk.supabase.co"

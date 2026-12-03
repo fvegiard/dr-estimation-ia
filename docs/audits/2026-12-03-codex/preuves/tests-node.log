@@ -1,0 +1,21 @@
+✔ une campagne partielle distingue absence de preuve et absence de repères (26.122991ms)
+✔ une production false reste bloquée malgré exit0 et conserve les inconnues (4.813775ms)
+✔ les preuves JSON corrompues échouent explicitement (2.880291ms)
+✔ le rendu et les artefacts produits sont relus, sans inventer de score visuel (5.677449ms)
+✔ une fermeture réussie ne valide jamais un relevé non produit (0.791448ms)
+✔ les erreurs du processus et de l’outil bloquent le succès (0.160918ms)
+✔ les réponses structurées sont reconnues et les JSON invalides signalés (0.31139ms)
+✔ sélection complète ou courte sans doublons; identifiant inconnu refusé (0.552696ms)
+✔ le venv utilisable est choisi selon la plateforme, même dans un chemin avec espaces (8.329078ms)
+✔ ESTIMATEUR_PYTHON prime sur le venv, sans remplacer un choix explicite absent (2.043246ms)
+✔ sans venv, Python est cherché dans PATH selon la plateforme (0.881271ms)
+✔ un répertoire nommé python ne peut pas servir d’interpréteur (1.3619ms)
+✔ un venv POSIX non exécutable laisse utiliser Python dans PATH (1.665688ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 169.511795

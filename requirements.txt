@@ -13,3 +13,5 @@ markdown
 mcp>=2,<3
 uvicorn
 requests
+# synchronisation du catalogue EEWin et clients de test HTTP MCP
+httpx

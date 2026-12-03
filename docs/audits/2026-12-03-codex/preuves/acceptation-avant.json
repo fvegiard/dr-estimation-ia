@@ -1,0 +1,21 @@
+{
+  "qpl_ajoute_apres_gel": {
+    "avant": "JUSTIFICATIONS REQUISES",
+    "apres": "PRÊT POUR DÉCISION FRANCIS",
+    "compteurs_apres": {},
+    "gel_intact": true,
+    "ajoutes_apres_gel": [
+      "A-retouche.qpl"
+    ],
+    "qpl_compare": "A-retouche.qpl",
+    "original_inchange": true,
+    "qpl_compare_dans_gel": false
+  },
+  "mauvaise_feuille_justification": {
+    "feuille_csv": "E101",
+    "feuille_justification": "E999",
+    "etat": "COMPLET",
+    "lignes_csv_absentes": [],
+    "tranches": 1
+  }
+}

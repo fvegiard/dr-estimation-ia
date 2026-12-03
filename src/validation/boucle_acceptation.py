@@ -13,8 +13,9 @@ Chaîne (s'arrête au premier refus ; l'étape de comparaison n'appelle JAMAIS
    `gel.verifier_gel(workdir)`. Violé → INVALIDE « gel violé » (étape 2).
    Si le .qpl IA retenu pour la comparaison vit HORS du dossier de travail
    (dossier assemblé : `dossiers/<S>/planexpert/<S>.qpl`), son empreinte
-   sha256 est ajoutée au gel — comparer un fichier non gélé n'est pas
-   possible, qu'importe son emplacement.
+   sha256 est ajoutée lors du gel initial. À chaque relance, le .qpl choisi
+   doit déjà être couvert par ce gel — un nouveau fichier ne peut pas
+   remplacer le résultat initial, qu'importe son emplacement.
 3. comparaison — si `dossier_dir/reference/` contient les trois pièces de
    l'estimateur (`<S>-Dupuis-PlanExpert.qpl`, `dupuis-png-dimensions.txt`,
    `feuilles-ia.csv`) ET que le `.qpl` IA existe (`.qpl` du dossier de
@@ -219,7 +220,8 @@ def _etendre_gel(workdir: Path, qpl_ia: Path) -> str:
     """Agrandit le gel au .qpl IA quand il vit hors du dossier de travail
     (dossier assemblé) : son empreinte sha256 rejoint les artefacts de
     gel.json — `gel.verifier_gel` la revérifie à chaque relance. Le .qpl
-    déjà couvert (dans le workdir) est signalé sans réécriture."""
+    déjà couvert (dans le workdir) est signalé sans réécriture. Appelé
+    uniquement lors de la création initiale du gel, avant comparaison."""
     relatif = Path(os.path.relpath(qpl_ia, start=workdir)).as_posix()
     chemin_gel = workdir / gel.NOM_GEL
     try:
@@ -285,7 +287,8 @@ def executer(soumission: str, workdir, dossier_dir) -> RapportAcceptation:
 
     # --- Étape 2 : gel (« geler ce premier résultat avant toute comparaison ») --
     chemin_gel = workdir / gel.NOM_GEL
-    if chemin_gel.is_file():
+    gel_existant = chemin_gel.is_file()
+    if gel_existant:
         rapport_gel = gel.verifier_gel(workdir)          # relance : gel revérifié
         if not rapport_gel:
             detail = "; ".join(
@@ -307,7 +310,18 @@ def executer(soumission: str, workdir, dossier_dir) -> RapportAcceptation:
         etat_gel = "gelé"
     if resolu is not None:
         chemin_qpl, provenance = resolu
-        if not chemin_qpl.is_relative_to(workdir):
+        relatif_qpl = Path(os.path.relpath(chemin_qpl, start=workdir)).as_posix()
+        couverts = {a.get("fichier") for a in gel.lire_gel(workdir)["artefacts"]
+                    if isinstance(a, dict)}
+        if relatif_qpl not in couverts and gel_existant:
+            rapport.verdict, rapport.motif = VERDICT_INVALIDE, (
+                f"gel violé : .qpl IA sélectionné absent du gel d'origine : {relatif_qpl} — "
+                "un résultat ajouté après le gel ne peut pas remplacer le relevé à l'aveugle ; "
+                "établir un nouveau relevé à l'aveugle et le geler avant toute comparaison")
+            rapport.etapes.append(EtapeAcceptation("gel", "échec", rapport.motif))
+            ecrire_acceptation(rapport, dossier_dir, workdir)
+            return rapport
+        if relatif_qpl not in couverts:
             detail_gel += f" ; {chemin_qpl.name} {_etendre_gel(workdir, chemin_qpl)}"
     rapport.etapes.append(EtapeAcceptation("gel", etat_gel, detail_gel))
 

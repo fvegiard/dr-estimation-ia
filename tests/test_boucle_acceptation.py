@@ -254,6 +254,43 @@ def test_qpl_ia_dans_dossier_agrandit_le_gel(tmp_path, monkeypatch):
     assert boucle.MOTIF_GEL_VIOLE in rapport2.motif
 
 
+@pytest.mark.parametrize("qpl_ia_ou", ["travail", "planexpert"])
+def test_nouveau_qpl_ne_remplace_pas_le_resultat_gele(tmp_path, monkeypatch, qpl_ia_ou):
+    """Un QPL ajouté après comparaison ne devient pas la nouvelle référence IA."""
+    f = _fabriquer(tmp_path, qpl_ia_ou=qpl_ia_ou)
+    assert boucle.executer("S-TEST", f["workdir"], f["dossier"]).verdict == boucle.VERDICT_JUSTIF
+    gel_avant = (f["workdir"] / "gel.json").read_bytes()
+    comparaison = f["dossier"] / "comparaison-dupuis-qpl"
+    sorties_avant = {p.name: p.read_bytes() for p in comparaison.iterdir()}
+    # Le nom précède S-TEST.qpl : le sélecteur historique privilégiait cette retouche.
+    (f["workdir"] / "A-retouche.qpl").write_text(
+        _qpl([("E100", "E100.png", GRILLE_IA + [("PRISE", 800, 600)])]), encoding="utf-8")
+    _sans_comparer(monkeypatch)
+    rapport = boucle.executer("S-TEST", f["workdir"], f["dossier"])
+    assert rapport.verdict == boucle.VERDICT_INVALIDE
+    assert "gel violé" in rapport.motif and "A-retouche.qpl" in rapport.motif
+    assert "absent du gel" in rapport.motif
+    assert (f["workdir"] / "gel.json").read_bytes() == gel_avant
+    assert {p.name: p.read_bytes() for p in comparaison.iterdir()} == sorties_avant
+
+
+def test_qpl_externe_ajoute_apres_gel_ne_peut_pas_etendre_le_gel(tmp_path, monkeypatch):
+    """Le gel existant ne doit pas couvrir rétroactivement un nouveau résultat."""
+    f = _fabriquer(tmp_path)
+    (f["workdir"] / "S-TEST.qpl").unlink()
+    assert boucle.executer("S-TEST", f["workdir"], f["dossier"]).verdict == boucle.VERDICT_INCOMPLET
+    gel_avant = (f["workdir"] / "gel.json").read_bytes()
+    pe = f["dossier"] / "planexpert"
+    pe.mkdir()
+    (pe / "S-TEST.qpl").write_text(_qpl([("E100", "E100.png", GRILLE_IA)]), encoding="utf-8")
+    _sans_comparer(monkeypatch)
+    rapport = boucle.executer("S-TEST", f["workdir"], f["dossier"])
+    assert rapport.verdict == boucle.VERDICT_INVALIDE
+    assert "absent du gel" in rapport.motif and "S-TEST.qpl" in rapport.motif
+    assert (f["workdir"] / "gel.json").read_bytes() == gel_avant
+    assert not (f["dossier"] / "comparaison-dupuis-qpl").exists()
+
+
 def test_dossier_rempli_relanche_pret(tmp_path):
     """Dossier de justification entièrement tranché → relance donne
     PRÊT POUR DÉCISION FRANCIS, et le dossier rempli n'est jamais écrasé."""

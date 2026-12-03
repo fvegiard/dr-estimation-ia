@@ -196,6 +196,56 @@ def test_controler_doublon_deux_occurrences_meme_cle(tmp_path):
     assert rapport.etat == "INCOMPLET"
 
 
+@pytest.mark.parametrize("feuille_incorrecte", ["E999", "", "—"])
+def test_controler_refuse_justification_dune_autre_feuille(tmp_path, feuille_incorrecte):
+    csv_path = _ecrire_fixture(
+        tmp_path, EN_TETE + "\nomission,E101,E101,PRISE,,100:200,,\n")
+    dossier = justifier.generer_dossier(csv_path, tmp_path)
+    texte = _remplir(dossier.read_text(encoding="utf-8"), "| omission |",
+                     "Plan consulté au point 100,200", "IA correcte")
+    texte = texte.replace("| E101 |", f"| {feuille_incorrecte} |")
+    dossier.write_text(texte, encoding="utf-8")
+    rapport = justifier.controler_justifications(dossier, csv_path)
+    assert rapport.etat == "INCOMPLET"
+    assert len(rapport.lignes_csv_absentes) == 1
+    assert "E101" in rapport.lignes_csv_absentes[0]
+
+
+def test_controler_ne_fusionne_pas_les_memes_positions_sur_deux_feuilles(tmp_path):
+    csv_path = _ecrire_fixture(
+        tmp_path, EN_TETE + "\n"
+        "omission,E101,E101,PRISE,,100:200,,\n"
+        "omission,E102,E102,PRISE,,100:200,,\n")
+    dossier = justifier.generer_dossier(csv_path, tmp_path)
+    texte = _remplir(dossier.read_text(encoding="utf-8"), "| omission |",
+                     "Plan E101 consulté", "IA correcte")
+    # Deux copies de la justification E101 ne couvrent pas l'omission E102.
+    dossier.write_text(texte.replace("| E102 |", "| E101 |"), encoding="utf-8")
+    rapport = justifier.controler_justifications(dossier, csv_path)
+    assert rapport.etat == "INCOMPLET"
+    assert len(rapport.lignes_csv_absentes) == 1
+    assert "E102" in rapport.lignes_csv_absentes[0]
+
+
+def test_controler_feuilles_humaine_et_ia_distinctes_format_existant(tmp_path):
+    csv_path = _ecrire_fixture(
+        tmp_path, EN_TETE + "\n"
+        "omission,PLANS - 1,E101,PRISE,,100:200,,raster plan-original.png\n")
+    dossier = justifier.generer_dossier(csv_path, tmp_path)
+    texte = _remplir(dossier.read_text(encoding="utf-8"), "| omission |",
+                     "Plan original consulté au point 100,200", "IA correcte")
+    assert "humain PLANS - 1 / IA E101 (raster plan-original.png)" in texte
+    dossier.write_text(texte, encoding="utf-8")
+    assert justifier.controler_justifications(dossier, csv_path).etat == "COMPLET"
+    # Le complément raster reste facultatif dans les dossiers déjà remplis.
+    texte = texte.replace(" (raster plan-original.png)", "")
+    dossier.write_text(texte, encoding="utf-8")
+    assert justifier.controler_justifications(dossier, csv_path).etat == "COMPLET"
+    # Conserver l'IA ne suffit pas si la référence humaine a changé de feuille.
+    dossier.write_text(texte.replace("humain PLANS - 1 / IA E101", "humain PLANS - 2 / IA E101"), encoding="utf-8")
+    assert justifier.controler_justifications(dossier, csv_path).etat == "INCOMPLET"
+
+
 # ------------------------------------------------------------------- contrat
 
 def test_erreurs_contrat_code_2(tmp_path):

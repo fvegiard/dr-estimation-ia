@@ -15,9 +15,15 @@ jobs:
         with:
           python-version-file: .python-version
           cache: pip
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Tests Node (outils de campagne)
+        run: node --test tests/*.mjs
       - run: pip install -r requirements.txt
       - name: Tests unitaires
-        run: python -m pytest tests -q
+        run: python -m pytest tests eewin/catalogue-llm/tests -q
       - name: Jeu de référence (relevé IA vs projets Plan Expert de l'estimateur)
         run: |
           set +e

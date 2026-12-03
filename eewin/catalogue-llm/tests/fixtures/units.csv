@@ -1,0 +1,10 @@
+CodeEN,BaseUnitCodeEN,BaseUnitRatio,CompatibilityGroup,DescriptionEN,DescriptionFR
+U,U,1,compte,Each,Unité
+C,U,100,compte,Hundred,Cent
+K,U,1000,compte,Thousand,Mille
+M,M,1,longueur,Metre,Mètre
+HM,M,100,longueur,Hundred metres,Cent mètres
+KM,M,1000,longueur,Kilometre,Kilomètre
+F,F,1,longueur,Foot,Pied
+CF,F,100,longueur,Hundred feet,Cent pieds
+KF,F,1000,longueur,Thousand feet,Mille pieds

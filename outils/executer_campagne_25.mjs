@@ -1,5 +1,6 @@
 // Client JSON-RPC réel : chaque cas passe par un processus MCP stdio isolé.
 import { spawn } from 'node:child_process';
+import { accessSync, constants, statSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { readFile, writeFile, mkdir, rename, open, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -7,7 +8,22 @@ import { fileURLToPath } from 'node:url';
 
 const racine = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const base = resolve(racine, 'travail-mcp/campagne-25-plans');
-const python = resolve(racine, '.venv/Scripts/python.exe');
+
+// Une commande ou un chemin explicite prime, puis le venv du dépôt, puis Python dans PATH.
+export function cheminPython(plateforme = process.platform, env = process.env, racineProjet = racine) {
+  if (env.ESTIMATEUR_PYTHON) return env.ESTIMATEUR_PYTHON;
+  const local = resolve(racineProjet, plateforme === 'win32' ? '.venv/Scripts/python.exe' : '.venv/bin/python');
+  try {
+    if (statSync(local).isFile()) {
+      accessSync(local, plateforme === 'win32' ? constants.F_OK : constants.X_OK);
+      return local;
+    }
+  } catch (erreur) {
+    if (!['ENOENT', 'ENOTDIR', 'EACCES'].includes(erreur.code)) throw erreur;
+  }
+  return plateforme === 'win32' ? 'python' : 'python3';
+}
+const python = cheminPython();
 
 export function contenuReponse(reponse) {
   if (reponse?.structuredContent) return reponse.structuredContent;

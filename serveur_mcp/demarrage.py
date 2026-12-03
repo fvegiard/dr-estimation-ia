@@ -179,7 +179,7 @@ async def _boucle(version: str, client_info: Any, capacites_client: Any) -> int:
     from mcp.server.runner import serve_one
     from mcp.shared.exceptions import MCPError
     from mcp.shared.jsonrpc_dispatcher import handler_exception_to_error_data
-    from mcp_types import ErrorData, INTERNAL_ERROR
+    from mcp_types import ErrorData, INTERNAL_ERROR, INVALID_REQUEST, JSONRPCNotification, JSONRPCRequest
     from pydantic import ValidationError
 
     tampon = sys.stdin.buffer
@@ -218,13 +218,41 @@ async def _boucle(version: str, client_info: Any, capacites_client: Any) -> int:
         except ValueError:
             continue   # trame illisible : ignorée comme par les transports du SDK (journal), pas de réponse inventée
         if isinstance(message, list):
-            reponses = [await echange(element.get("id"), element.get("method", ""), element.get("params"))
-                        for element in message
-                        if isinstance(element, dict) and "method" in element
-                        and element.get("id") is not None]
-            if reponses:
-                sortie.write(json.dumps(reponses, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n")
-                sortie.flush()
+            if version == "2025-03-26":
+                # Cette ancienne révision impose encore la réception des lots.
+                # JSON-RPC §6 : une erreur par entrée invalide; aucune réponse
+                # pour une notification valide; un lot vide reçoit un objet.
+                erreur = {"code": INVALID_REQUEST, "message": "Requête JSON-RPC invalide."}
+                if not message:
+                    sortie.write(enveloppe(None, {"error": erreur}))
+                    sortie.flush()
+                    continue
+                invalide = {"jsonrpc": "2.0", "id": None, "error": erreur}
+                reponses = []
+                for element in message:
+                    # MCP impose un objet params lorsqu'il est présent.
+                    if not isinstance(element, dict) or ("params" in element and not isinstance(element["params"], dict)):
+                        reponses.append(invalide)
+                        continue
+                    try:
+                        if "id" not in element:
+                            JSONRPCNotification.model_validate(element, strict=True)
+                            continue
+                        requete = JSONRPCRequest.model_validate(element, strict=True)
+                    except ValidationError:
+                        reponses.append(invalide)
+                        continue
+                    # echange renvoie des bytes : le tableau contient des objets JSON.
+                    reponses.append(json.loads(await echange(requete.id, requete.method, requete.params)))
+                if reponses:
+                    sortie.write(json.dumps(reponses, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n")
+                    sortie.flush()
+                continue
+            # Le batching a été retiré de MCP en 2025-06-18. Refuser tout le lot
+            # avant dispatch : aucune opération imbriquée ne doit être exécutée.
+            sortie.write(enveloppe(None, {"error": {"code": INVALID_REQUEST,
+                         "message": "Les requêtes JSON-RPC groupées ne sont pas prises en charge."}}))
+            sortie.flush()
             continue
         if not isinstance(message, dict) or "method" not in message:
             continue   # réponse renvoyée au serveur ou trame non conforme : ignorée, comme les transports du SDK

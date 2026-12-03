@@ -12,7 +12,9 @@ autres modules du convoy.
 2. `controler_justifications` relit le dossier rempli : verdicts reconnus
    (« IA correcte », « estimateur correct », « ambigu → réserve »), mais
    aucune ligne n'est tranchée sans preuve non vide — « estimateur correct »
-   compris ; toute ligne du CSV absente du dossier est signalée.
+   compris ; toute ligne du CSV absente du dossier est signalée. L'identité
+   comprend la feuille : une preuve sur une autre feuille ne couvre pas
+   le désaccord, même si les libellés et coordonnées sont identiques.
    Un désaccord sans preuve = non tranché : la boucle d'acceptation ne
    poursuit jamais sur des désaccords non tranchés.
 3. Rappels en en-tête du dossier : symétrie IA/estimateur (étape 5 —
@@ -87,6 +89,7 @@ class Desaccord:
     def cle(self) -> tuple:
         """Identité d'appariement CSV ↔ dossier (indépendante de l'affiche)."""
         return _cle_ligne(self.classe, self.libelle_humain, self.libelle_ia,
+                          self.feuille_humaine, self.feuille_ia,
                           self.position_humaine, self.position_ia)
 
 
@@ -99,11 +102,13 @@ def _paire_position(brut: str) -> tuple[float, float] | None:
 
 
 def _cle_ligne(classe: str, libelle_humain: str, libelle_ia: str,
+               feuille_humaine: str, feuille_ia: str,
                position_humaine: str, position_ia: str) -> tuple:
     positions = sorted(p for p in (_paire_position(position_humaine),
                                    _paire_position(position_ia)) if p)
     return (normaliser(classe), normaliser(libelle_humain),
-            normaliser(libelle_ia), tuple(positions))
+            normaliser(libelle_ia),
+            normaliser(cellule_feuille(feuille_humaine, feuille_ia)), tuple(positions))
 
 
 def lire_ecarts(ecarts_csv: Path) -> list[Desaccord]:
@@ -365,11 +370,23 @@ def _lire_tableau_dossier(texte: str, source: Path) -> tuple[dict[str, int], lis
     return roles, rangees
 
 
-def _cle_dossier(classe: str, libelle_h: str, libelle_ia: str, cellule_pos: str) -> tuple:
-    """Clé d'appariement d'une ligne du dossier (sensibilité aux accents)."""
+def _cle_dossier(classe: str, libelle_h: str, libelle_ia: str,
+                 cellule_f: str, cellule_pos: str) -> tuple:
+    """Clé d'une ligne, compatible avec les tableaux déjà générés.
+
+    Leur colonne « feuille » nomme une feuille commune ou le couple
+    « humain … / IA … ». Le complément facultatif « (raster …) » reste
+    une aide à la lecture, pas l'identité de la feuille. Une feuille
+    manquante ou différente reste absente du CSV, sans reprise silencieuse
+    de l'ancienne clé qui ne tenait compte que des libellés/positions.
+    """
+    feuille = re.sub(r"\s+\(raster\s+" + _RE_RASTER.pattern + r"\)\s*$", "",
+                     cellule_f.strip(), flags=re.IGNORECASE)
+    if re.fullmatch(r"raster\s+" + _RE_RASTER.pattern, feuille, flags=re.IGNORECASE):
+        feuille = "—"  # ancien rendu d'une entrée sans feuille, avec raster seul
     positions = sorted((float(a), float(b)) for a, b in _RE_COUPLES.findall(cellule_pos))
     return (normaliser(classe), normaliser(libelle_h), normaliser(libelle_ia),
-            tuple(positions))
+            normaliser(feuille.replace("\\|", "|")), tuple(positions))
 
 
 def controler_justifications(path: Path,
@@ -431,7 +448,7 @@ def controler_justifications(path: Path,
             rapport.tranches += 1
             if canon == "ambigu reserve":
                 rapport.ambigus += 1
-        rapport.cles.append(_cle_dossier(classe, libelle_h, libelle_i, cellule_pos))
+        rapport.cles.append(_cle_dossier(classe, libelle_h, libelle_i, c("feuille"), cellule_pos))
     if ecarts_csv is not None:
         desaccords = lire_ecarts(ecarts_csv)
         attendus = Counter(d.cle for d in desaccords)

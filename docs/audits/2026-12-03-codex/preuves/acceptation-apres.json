@@ -1,0 +1,24 @@
+{
+  "qpl_ajoute_apres_gel": {
+    "avant": "JUSTIFICATIONS REQUISES",
+    "apres": "INVALIDE",
+    "compteurs_apres": {},
+    "gel_intact": true,
+    "ajoutes_apres_gel": [
+      "A-retouche.qpl"
+    ],
+    "qpl_selectionne": "A-retouche.qpl",
+    "comparaison_executee": false,
+    "original_inchange": true,
+    "qpl_selectionne_dans_gel": false
+  },
+  "mauvaise_feuille_justification": {
+    "feuille_csv": "E101",
+    "feuille_justification": "E999",
+    "etat": "INCOMPLET",
+    "lignes_csv_absentes": [
+      "ligne du CSV absente du dossier (×1) : omission · feuille E101 · « PRISE » à 100:200"
+    ],
+    "tranches": 1
+  }
+}

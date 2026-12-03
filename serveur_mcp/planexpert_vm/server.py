@@ -168,7 +168,7 @@ def _barre_export_visible(png):
     return r > 150 and g < 100 and b < 100
 
 def op_export_plans_pdf(attente_max=900):
-    """Onglet Plans → Exporter vers PDF → Sélectionner tout → un seul fichier → Confirmer. Attend le PDF (taille stable)."""
+    """Onglet Plans → Exporter vers PDF → Sélectionner tout → Confirmer. Exige une taille stable avant l'échéance."""
     projet = load_state().get("projet")
     if not projet: raise RuntimeError("aucun projet ouvert connu (open_qpl d'abord)")
     target = f"{VM_DOCS}\\Mes plans PDF\\Fichiers exportés\\{projet}"
@@ -180,18 +180,28 @@ def op_export_plans_pdf(attente_max=900):
     else:
         raise RuntimeError(f"barre « Confirmer l'exportation » non affichée après 3 essais (capture {shot})")
     vnc(click("plans_selectionner_tout", 2) + click("plans_confirmer", 3))
-    t0 = time.time(); last = -1; stable = 0; found = None
-    while time.time() - t0 < attente_max:
-        time.sleep(10)
+    t0 = time.monotonic(); echeance = t0 + attente_max
+    last = -1; stable = 0; found = None
+    while (restant := echeance - time.monotonic()) > 0:
+        time.sleep(min(10, restant))
+        if time.monotonic() >= echeance: break
         fs = _vm_files(target, f"{projet}.pdf")
+        # La lecture distante peut elle-même terminer après le délai autorisé.
+        if time.monotonic() >= echeance: break
         if fs:
             if fs[0]["octets"] == last and last > 0: stable += 1
             else: stable = 0
             last = fs[0]["octets"]; found = fs[0]
             if stable >= 2: break
+        else:
+            # Une disparition interrompt la série : ne jamais valider un ancien
+            # échantillon ni cumuler la stabilité de deux fichiers successifs.
+            last = -1; stable = 0; found = None
     vm_ps(KILL_VIEWERS, 30)
     if not found: raise RuntimeError(f"PDF des plans non produit après {attente_max} s ({target})")
-    return {"projet": projet, "pdf_vm": found["chemin"], "octets": found["octets"], "duree_s": int(time.time() - t0), "capture_dialogue": shot}
+    if stable < 2 or found["octets"] <= 0:
+        raise RuntimeError(f"PDF des plans incomplet ou non stabilisé après {attente_max} s ({target}; {found['octets']} octets)")
+    return {"projet": projet, "pdf_vm": found["chemin"], "octets": found["octets"], "duree_s": int(time.monotonic() - t0), "capture_dialogue": shot}
 
 def op_screenshot():
     shot = shot_path("ecran"); vnc("pause 0.5", capture=shot); return shot

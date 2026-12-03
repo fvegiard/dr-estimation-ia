@@ -1,0 +1,18 @@
+{
+  "acceptation-apres.json": "4cfe91aa72f1b1361b487752757f7f3e78ba41afc33595c0d9775639de509e4a",
+  "acceptation-avant.json": "a970ea9bd170be7879eda9ef4c284965aa02e6c738e85d612852e6c6f42761da",
+  "catalog-atomic-regression.json": "17ac31ac29100e9009427b9cbeb35bb0f04544031e27bf7a77ca0d5dbf7e572b",
+  "essai-controle.png": "059d571e7a44f1599b24326e406a7e2d2ee9acf827a36d88de041bc912f4af34",
+  "essai-page-1.png": "0822f6983f31333ae9d14066b8ccf5979a447553cdf74ac6cef1d5c6a412a39b",
+  "essai-page-2.png": "185baaf8d1b1c991a57beb057b209e7e6ae2c2e66f60c8fb0eea1a6ae9f6cc30",
+  "essai-page-3.png": "9f14c0314ad8ded1c612e4dbedc43bfeb478770c5b1b1aa10dcf648a539d9322",
+  "essai-releve.pdf": "08fdf674f6df80e83906184d5098fb3ee3a3a25616b186120975c37702aa775f",
+  "reference.log": "d1d66fd1098447f58ec72494cf7c617d8ae52e680f246eb9d6d3cbca88baa2b0",
+  "review-legacy-final.json": "e37946d41c28947f9dc1d3da170c33e08577bd21ae96c233b8a4eef6110fb4d6",
+  "review-pdf-final.json": "466f199b29a4dea7637e4b56dc7e5995d19bb3f229bcce5e91eccb1b46b8934c",
+  "ruff.log": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+  "runtime.json": "e5bc8b76042c070aa68cccc04fe22cbcfc55288611dd4874c1ad6b6ba737cf9a",
+  "tests-node.log": "d7cdd04b4b0d9d4b45558973eb7ed8ae9e04180d397e1fc112e8bfd03183df92",
+  "tests-python.log": "1aff94f9da9c32e026b7ae286f9fcce443ea176c1c1e36133710f23aea94a0dd",
+  "tests-python.xml": "664fb8de47731217461f8f3b92f9a34514b205d5a91de17ae9302205fa2dccb5"
+}

@@ -101,3 +101,103 @@ def test_chemin_lance_est_leger():
     subprocess.run([sys.executable, "-c", code], check=True,
                    cwd=str(Path(__file__).resolve().parents[1]))
 
+
+@pytest.mark.parametrize("version", ["2025-06-18", "2025-11-25"])
+def test_lot_refuse_sans_ecrire_et_session_toujours_vivante(tmp_path, monkeypatch, version):
+    """Une trame groupée invalide ne lance aucun outil et ne termine pas le stdio."""
+    import os
+    import subprocess
+
+    monkeypatch.setenv("ESTIMATEUR_BASE", str(tmp_path))
+    lot = [{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {
+        "name": "deposer_fichier", "arguments": {
+            "dossier": "NE-PAS-CREER", "nom_fichier": "preuve.pdf", "contenu_base64": "cHJldXZl"}}}]
+    ping = {"jsonrpc": "2.0", "id": 3, "method": "ping", "params": {}}
+    entree = b"\n".join([_ligne_initialize(version), json.dumps(lot).encode(), json.dumps(ping).encode()]) + b"\n"
+    resultat = subprocess.run([sys.executable, "-m", "serveur_mcp"], input=entree,
+                              capture_output=True, timeout=30, env=dict(os.environ),
+                              cwd=str(Path(__file__).resolve().parents[1]))
+    assert resultat.returncode == 0, resultat.stderr.decode()
+    reponses = [json.loads(ligne) for ligne in resultat.stdout.splitlines()]
+    assert reponses[0]["id"] == 1
+    assert reponses[1]["id"] is None
+    assert reponses[1]["error"]["code"] == -32600
+    assert reponses[2] == {"jsonrpc": "2.0", "id": 3, "result": {}}
+    assert not (tmp_path / "NE-PAS-CREER").exists()
+
+
+def test_lot_revision_2025_03_26_renvoie_des_objets_json():
+    """La seule révision négociable qui exige les lots conserve ce contrat."""
+    import subprocess
+
+    lot = [{"jsonrpc": "2.0", "id": identifiant, "method": "ping", "params": {}}
+           for identifiant in (2, 3)]
+    ping = {"jsonrpc": "2.0", "id": 4, "method": "ping", "params": {}}
+    entree = b"\n".join([_ligne_initialize("2025-03-26"), json.dumps(lot).encode(),
+                           json.dumps(ping).encode()]) + b"\n"
+    resultat = subprocess.run([sys.executable, "-m", "serveur_mcp"], input=entree,
+                              capture_output=True, timeout=30,
+                              cwd=str(Path(__file__).resolve().parents[1]))
+    assert resultat.returncode == 0, resultat.stderr.decode()
+    reponses = [json.loads(ligne) for ligne in resultat.stdout.splitlines()]
+    assert reponses[1] == [{"jsonrpc": "2.0", "id": identifiant, "result": {}} for identifiant in (2, 3)]
+    assert reponses[2] == {"jsonrpc": "2.0", "id": 4, "result": {}}
+
+
+def _echanger_lot_legacy(lot):
+    """Un ping après le lot prouve que le serveur a continué, même sans réponse au lot."""
+    import subprocess
+
+    ping = {"jsonrpc": "2.0", "id": "apres", "method": "ping", "params": {}}
+    entree = b"\n".join([_ligne_initialize("2025-03-26"), json.dumps(lot).encode(),
+                           json.dumps(ping).encode()]) + b"\n"
+    resultat = subprocess.run([sys.executable, "-m", "serveur_mcp"], input=entree,
+                              capture_output=True, timeout=30,
+                              cwd=str(Path(__file__).resolve().parents[1]))
+    assert resultat.returncode == 0, resultat.stderr.decode()
+    reponses = [json.loads(ligne) for ligne in resultat.stdout.splitlines()]
+    assert reponses[0]["id"] == 1
+    assert reponses[-1] == {"jsonrpc": "2.0", "id": "apres", "result": {}}
+    return reponses[1:-1]
+
+
+def test_lot_legacy_mixte_signale_chaque_element_invalide():
+    invalides = [
+        1,
+        {},
+        {"jsonrpc": "2.0", "method": 1},
+        {"method": "ping", "id": "version-absente"},
+        {"jsonrpc": "1.0", "method": "ping", "id": "mauvaise-version"},
+        {"jsonrpc": "2.0", "method": "ping", "id": None},
+        {"jsonrpc": "2.0", "method": "ping", "id": True},
+        {"jsonrpc": "2.0", "method": "ping", "params": [], "id": "params-tableau"},
+        {"jsonrpc": "2.0", "method": "notifications/initialized", "params": 1},
+        {"jsonrpc": "2.0", "method": "notifications/initialized", "params": None},
+    ]
+    lot = [{"jsonrpc": "2.0", "method": "ping", "id": 2}, *invalides,
+           {"jsonrpc": "2.0", "method": "notifications/initialized"},
+           {"jsonrpc": "2.0", "method": "ping", "id": "fin"}]
+    (reponses,) = _echanger_lot_legacy(lot)
+    assert len(reponses) == len(invalides) + 2
+    assert reponses[0] == {"jsonrpc": "2.0", "id": 2, "result": {}}
+    assert reponses[-1] == {"jsonrpc": "2.0", "id": "fin", "result": {}}
+    assert all(r["id"] is None and r["error"]["code"] == -32600 for r in reponses[1:-1])
+
+
+@pytest.mark.parametrize("lot", [[], [1]])
+def test_lot_legacy_vide_ou_uniquement_invalide(lot):
+    (reponse,) = _echanger_lot_legacy(lot)
+    if lot:
+        assert isinstance(reponse, list) and len(reponse) == 1
+        reponse = reponse[0]
+    else:
+        assert isinstance(reponse, dict), "un lot vide reçoit une seule erreur, sans tableau"
+    assert reponse["id"] is None
+    assert reponse["error"]["code"] == -32600
+
+
+def test_lot_legacy_notifications_seules_ne_renvoie_rien():
+    lot = [{"jsonrpc": "2.0", "method": "notifications/initialized"},
+           {"jsonrpc": "2.0", "method": "notifications/inconnue", "params": {}}]
+    assert _echanger_lot_legacy(lot) == []
+

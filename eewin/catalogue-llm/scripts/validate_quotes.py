@@ -9,7 +9,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from dre_estimation.engine import price_assembly, price_product  # noqa: E402
 from dre_estimation.raw import assembly_from, component_from, load_units, num, product_from, rows  # noqa: E402
 
@@ -58,6 +58,9 @@ def main(limit_year: int = 2015, show: int = 15):
     ok_m = sum(1 for r in res if abs(r[4] - r[3]) <= max(1.0, 0.005 * r[3]))
     ok_h = sum(1 for r in res if abs(r[6] - r[5]) <= max(0.5, 0.02 * r[5]))
     print(f"quotes checked (>= {limit_year}): {len(res)}")
+    if not res:
+        print("Vérification incomplète : aucune soumission admissible; aucun taux de réussite calculé.")
+        return res
     print(f"material within 0.5%: {ok_m} ({ok_m / len(res):.1%})")
     print(f"hours within 2% (EEWin hours are often rounded/overridden): {ok_h} ({ok_h / len(res):.1%})")
     bad = sorted(res, key=lambda r: -abs(r[4] - r[3]) / max(r[3], 1))[:show]

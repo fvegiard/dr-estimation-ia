@@ -16,7 +16,7 @@ their boxes, connectors, wire and labor) and fall back to search_products; 3) ca
 chosen codes - never compute prices, unit conversions or totals yourself; 4) show the user EVERY warning and ask
 for a review: NO PRICE, NO LABOR TIME, labor estimated, QTY 0, failed unit conversion ("no conversion from"),
 "mfr no. X matches N products, used Y" (confirm the product), and INVALID LINE / UNKNOWN CODE (that line is
-priced 0 and is NOT in the totals); 5) export_estimate_xlsx when asked, and show every entry of unpriced_lines.
+priced 0 and is NOT in the totals); 5) export_estimate_xlsx when asked, and show every entry of warning_details and unpriced_lines.
 Units: U=each, C=per 100, K=per 1000, F=foot, CF=100 ft, M=metre, KM=km. Quantities are in the unit you pass;
 default is each (U) for items priced per 100/1000, feet for per-100/1000-ft, metres for per-km, and the
 assembly's own unit for assemblies. Descriptions are abbreviated FR/EN (PRISE=receptacle, BOITE=box, TMEC=EMT)."""
@@ -90,13 +90,15 @@ def price_estimate(lines: list[dict], labor_rate: float = DEFAULT_RATE, material
 @mcp.tool()
 def export_estimate_xlsx(title: str, lines: list[dict], labor_rate: float = DEFAULT_RATE,
                          material_markup_pct: float = 0.0, labor_markup_pct: float = 0.0) -> dict:
-    """Price the lines (same input as price_estimate) and save an Excel quote in the project's out/ folder.
-    unpriced_lines names every line left out of the totals (invalid line or unknown code): show them to the user."""
+    """Chiffre les lignes (même entrée que price_estimate) et enregistre un devis Excel dans out/.
+    warnings conserve le compteur; warning_details contient TOUS les avertissements à montrer à l'utilisateur.
+    unpriced_lines conserve les lignes exclues des totaux (ligne invalide ou code inconnu), à montrer aussi."""
     est = store().estimate(lines, labor_rate, material_markup_pct, labor_markup_pct)
     path = write_quote(est, title)
     left_out = {r["line"] for r in est["lines"] if {"INVALID LINE", "UNKNOWN CODE"} & set(r["warnings"])}
     unpriced = [w for w in est["warnings"] if int(w.split(":")[0].split()[1]) in left_out]
-    return {"file": str(path), "totals": est["totals"], "warnings": len(est["warnings"]), "unpriced_lines": unpriced}
+    return {"file": str(path), "totals": est["totals"], "warnings": len(est["warnings"]),
+            "warning_details": est["warnings"], "unpriced_lines": unpriced}
 
 
 def main():
