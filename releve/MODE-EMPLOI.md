@@ -24,7 +24,7 @@
 ### Authentification
 `claude auth status` (WSL Ubuntu-26.04) → `loggedIn: true`, `authMethod: claude.ai`, `subscriptionType: max`. Le SDK lance le CLI Claude Code, qui
 utilise ce profil ; aucune clé API, aucune variable d'environnement. Pour un poste sans connexion interactive : `claude setup-token` →
-`CLAUDE_CODE_OAUTH_TOKEN` (doc `authentication.md` L.248-259). Ne jamais mettre ce jeton dans Git.
+`CLAUDE_CODE_OAUTH_TOKEN` (doc `authentication.md` L.248-259).
 
 ### Variables utiles (`run.py`)
 `RELEVE_MODEL` (opus), `RELEVE_MAX_TURNS` (800), `RELEVE_BUDGET_USD` (0 = illimité), `RELEVE_AGENT` (`sdk` | `nvidia` | `gemini` | `cli`),
